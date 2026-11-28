@@ -26,7 +26,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "build>=1.2", "PyYAML>=6.0"]
+dev = ["pytest>=8.0", "build>=1.2", "hatchling>=1.25", "PyYAML>=6.0"]
 
 [project.scripts]
 repoprobe = "repoprobe.cli:main"
