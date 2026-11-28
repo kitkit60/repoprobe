@@ -1,0 +1,106 @@
+name: "Repoprobe audit"
+description: "Audit a repository with deterministic checks and optional sandbox/AI probes; emit structured JSON evidence"
+author: "kitkit60"
+branding:
+  icon: "search"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Repository path to audit"
+    required: false
+    default: "."
+  format:
+    description: "Output format: text or json"
+    required: false
+    default: "json"
+  severity-threshold:
+    description: "Failure threshold: CRITICAL, HIGH, MEDIUM, LOW or INFO"
+    required: false
+    default: "MEDIUM"
+  strict:
+    description: "Lower the failure threshold to LOW"
+    required: false
+    default: "false"
+  ai:
+    description: "Enable optional BYOK AI review (requires a user-supplied key)"
+    required: false
+    default: "false"
+  verify-readme:
+    description: "Execute allow-listed README examples in a disposable container (requires Docker)"
+    required: false
+    default: "false"
+  fuzz:
+    description: "Run bounded boundary tests in a disposable container (requires Docker)"
+    required: false
+    default: "false"
+  fail-on-findings:
+    description: "Fail the job when repoprobe exits non-zero"
+    required: false
+    default: "true"
+  upload-artifact:
+    description: "Upload repoprobe-report.json as a workflow artifact"
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version used to install repoprobe"
+    required: false
+    default: "3.10"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install repoprobe
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: python -m pip install --disable-pip-version-check "$ACTION_PATH"
+
+    - name: Run audit
+      id: audit
+      shell: bash
+      env:
+        TARGET_PATH: ${{ inputs.path }}
+        OUTPUT_FORMAT: ${{ inputs.format }}
+        THRESHOLD: ${{ inputs.severity-threshold }}
+        STRICT: ${{ inputs.strict }}
+        AI_ENABLED: ${{ inputs.ai }}
+        README_ENABLED: ${{ inputs.verify-readme }}
+        FUZZ_ENABLED: ${{ inputs.fuzz }}
+      run: |
+        set +e
+        args=(audit "$TARGET_PATH" --format "$OUTPUT_FORMAT" --threshold "$THRESHOLD")
+        [ "$STRICT" = "true" ] && args+=(--strict)
+        [ "$AI_ENABLED" = "true" ] && args+=(--ai)
+        [ "$README_ENABLED" = "true" ] && args+=(--verify-readme)
+        [ "$FUZZ_ENABLED" = "true" ] && args+=(--fuzz)
+        repoprobe "${args[@]}" > repoprobe-report.json
+        code=$?
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+        echo "repoprobe exited with $code"
+        if [ "$OUTPUT_FORMAT" = "text" ]; then
+          cat repoprobe-report.json
+        fi
+        exit 0
+
+    - name: Upload report
+      if: ${{ inputs.upload-artifact == 'true' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: repoprobe-report
+        path: repoprobe-report.json
+        retention-days: 14
+
+    - name: Enforce findings threshold
+      if: ${{ inputs.fail-on-findings == 'true' && steps.audit.outputs.exit_code != '0' }}
+      shell: bash
+      env:
+        AUDIT_EXIT: ${{ steps.audit.outputs.exit_code }}
+      run: |
+        echo "Repoprobe reported findings or errors (exit $AUDIT_EXIT). See repoprobe-report.json."
+        exit 1

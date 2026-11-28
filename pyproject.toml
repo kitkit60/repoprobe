@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "repoprobe"
+version = "0.1.0"
+description = "Open-source CLI & GitHub Action that audits repositories across static checks, README execution, adversarial boundary tests, and AI fix loops"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "kitkit60" }]
+keywords = ["audit", "cli", "github-action", "verification", "security", "testing"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "build>=1.2", "PyYAML>=6.0"]
+
+[project.scripts]
+repoprobe = "repoprobe.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/kitkit60/repoprobe"
+Repository = "https://github.com/kitkit60/repoprobe"
+Issues = "https://github.com/kitkit60/repoprobe/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["repoprobe"]
+
+[tool.hatch.build.targets.sdist]
+include = ["repoprobe", "tests", "docs", "README.md", "LICENSE", "SECURITY.md",
+           "CONTRIBUTING.md", "action.yml", "Dockerfile", ".github"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["fixtures", ".venv", "dist", "build"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"

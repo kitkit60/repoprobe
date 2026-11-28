@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "buggy-fixture"
+version = "0.1.0"
+description = "Intentionally buggy fixture repository for repoprobe tests"
+requires-python = ">=3.10"
+
+[project.scripts]
+buggy-cli = "buggy.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["buggy"]

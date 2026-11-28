@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clean-fixture"
+version = "0.1.0"
+description = "Clean fixture repository for repoprobe tests"
+requires-python = ">=3.10"
+
+[project.scripts]
+clean-cli = "clean.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["clean"]
